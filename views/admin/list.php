@@ -44,13 +44,14 @@ use MdBlog\Post;
                 <button type="submit">نوشتن پست جدید در ویرایشگر<small>بدون فایل، مستقیم در پنل</small></button>
             </form>
             <a href="<?= htmlspecialchars(Blog::adminUrl('categories')) ?>">دسته‌های بلاگ<small>نام و آدرس دسته‌ها</small></a>
+            <a href="<?= htmlspecialchars(Blog::adminUrl('settings')) ?>">تنظیمات بلاگ<small>کلید Pixabay و پراکسی</small></a>
             <a href="<?= htmlspecialchars(Blog::config('blog_path')) ?>" target="_blank">مشاهده‌ی بلاگ در سایت ↗</a>
         </div>
     </div>
 </div>
 
 <?php if (!Blog::config('pixabay')['key'] && !$sources): ?>
-    <div class="flash info">هیچ منبع تصویری فعال نیست. برای جست‌وجوی عکس از Pixabay، کلید API رو در تنظیمات بلاگ (pixabay.key) وارد کن.</div>
+    <div class="flash info">هیچ منبع تصویری فعال نیست. برای جست‌وجوی عکس از Pixabay، کلید API رو در <a href="<?= htmlspecialchars(Blog::adminUrl('settings')) ?>">تنظیمات بلاگ</a> وارد کن.</div>
 <?php endif; ?>
 
 <div class="card">

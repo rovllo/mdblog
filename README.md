@@ -94,7 +94,7 @@ php bin/install.php ../noorikstudio/lib/mdblog
 | `link_phrases` | `[['ثبت سفارش', '/order', 'عنوان'], ...]` برای پیشنهاد لینک داخلی |
 | `main_pages` | `[['/order', 'توضیح'], ...]` در راهنمای نوشتن |
 | `guide` | `intro`، `rules`، `audience_example`، `filename` — بخش‌های مخصوص سایت در راهنما |
-| `pixabay` | `['key' => ..., 'proxy' => 'socks5h://127.0.0.1:1080']` — بدون key غیرفعاله |
+| `pixabay` | `['key' => ..., 'proxy' => 'socks5h://127.0.0.1:1080']` — بدون key غیرفعاله. از پنل (تنظیمات بلاگ) هم قابل تنظیمه؛ مقدار پنل در `data_dir/settings.json` ذخیره می‌شه و بر مقدار کد اولویت داره |
 | `theme` | رنگ‌های بخش عمومی: `accent`، `accent-2`، `on-accent`، `text`، `heading`، `muted`، `surface`، `border`، `img-bg`، `max` |
 | `require_images_before_publish` | پیش‌فرض `true` |
 | `extensions` | آرایه‌ای از `MdBlog\Extension` |

@@ -62,6 +62,16 @@ final class Blog
         foreach (['tables', 'conversion', 'guide', 'pixabay'] as $k) {
             $c[$k] = array_replace(self::DEFAULTS[$k], $config[$k] ?? []);
         }
+        // تنظیمات ذخیره‌شده از پنل (data_dir/settings.json) بر مقدار کد اولویت دارند
+        if ($c['data_dir'] !== '') {
+            $saved = Settings::load((string) $c['data_dir']);
+            $c['pixabay_code'] = $c['pixabay'];
+            foreach (['key', 'proxy'] as $k) {
+                if (isset($saved['pixabay'][$k]) && $saved['pixabay'][$k] !== '') {
+                    $c['pixabay'][$k] = (string) $saved['pixabay'][$k];
+                }
+            }
+        }
         $c['url']       = rtrim((string) $c['url'], '/');
         $c['blog_path'] = '/' . trim((string) $c['blog_path'], '/');
         $c['admin_url'] = (string) $c['admin_url'];

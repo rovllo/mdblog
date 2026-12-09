@@ -11,6 +11,7 @@ use MdBlog\Markdown;
 use MdBlog\Post;
 use MdBlog\Seo;
 use MdBlog\SeoAnalyzer;
+use MdBlog\Settings;
 use MdBlog\WritingGuide;
 
 /**
@@ -19,10 +20,11 @@ use MdBlog\WritingGuide;
  *   GET   (خالی)          لیست پست‌ها + آپلود فایل md
  *   GET   edit&id=        ویرایشگر
  *   GET   categories      دسته‌ها
+ *   GET   settings        تنظیمات (کلید Pixabay و پراکسی)
  *   GET   guide           راهنمای نوشتن (guide_download برای فایل)
  *   GET   export&id=      خروجی md پست
  *   GET   thumb&src=&u=   تصویر کوچک از طریق سرور (برای منابعی مثل Pixabay)
- *   POST  import | new | save | reimport | delete | cat_save | cat_delete
+ *   POST  import | new | save | reimport | delete | cat_save | cat_delete | settings_save
  *   POST  analyze | images | image_delete | img_search | img_pick   (AJAX، JSON)
  *
  * صفحه‌ها به‌صورت تکه HTML به admin_layout سایت داده می‌شن تا داخل منو و ظاهر پنل خود سایت نمایش داده بشن.
@@ -62,6 +64,7 @@ final class Admin
         match ($a) {
             'edit'           => $this->edit($id),
             'categories'     => $this->categories(),
+            'settings'       => $this->settings(),
             'guide'          => $this->guide(),
             'guide_download' => $this->download(WritingGuide::markdown(), (string) Blog::config('guide')['filename']),
             'export'         => $this->export($id),
@@ -104,6 +107,17 @@ final class Admin
     private function categories(): void
     {
         $this->page('دسته‌های بلاگ', 'admin/categories', ['categories' => Category::all()]);
+    }
+
+    private function settings(): void
+    {
+        $saved = Settings::load((string) Blog::config('data_dir'));
+        $this->page('تنظیمات بلاگ', 'admin/settings', [
+            'px'       => Blog::config('pixabay'),
+            'pxSaved'  => $saved['pixabay'] ?? [],
+            'pxCode'   => Blog::config('pixabay_code', []),
+            'writable' => is_writable((string) Blog::config('data_dir')),
+        ]);
     }
 
     private function guide(): void
@@ -168,7 +182,7 @@ final class Admin
     private function post(string $a, int $id): void
     {
         $post = $id ? Post::find($id) : null;
-        $needsPost = !in_array($a, ['import', 'new', 'cat_save', 'cat_delete'], true);
+        $needsPost = !in_array($a, ['import', 'new', 'cat_save', 'cat_delete', 'settings_save', 'settings_test'], true);
         if ($needsPost && !$post) {
             in_array($a, self::AJAX, true) ? $this->json(['error' => 'پست پیدا نشد.'], 404) : $this->redirect(Blog::adminUrl());
         }
@@ -272,6 +286,45 @@ final class Admin
                     $this->flash('ok', 'دسته ذخیره شد.');
                 }
                 $this->redirect(Blog::adminUrl('categories'));
+
+            case 'settings_save':
+                $back = Blog::adminUrl('settings');
+                $old  = Settings::load((string) Blog::config('data_dir'))['pixabay'] ?? [];
+                $key  = trim((string) ($_POST['px_key'] ?? ''));
+                $proxy = trim((string) ($_POST['px_proxy'] ?? ''));
+                if (!empty($_POST['px_clear'])) {
+                    $key = '';
+                } elseif ($key === '') {
+                    $key = (string) ($old['key'] ?? '');   // فیلد خالی = کلید قبلی بمونه
+                }
+                if ($key !== '' && !preg_match('/^[A-Za-z0-9\-]{10,80}$/', $key)) {
+                    $this->flash('err', 'کلید API معتبر به نظر نمی‌رسه.');
+                    $this->redirect($back);
+                }
+                if ($proxy !== '' && !preg_match('#^(socks5h?|socks4a?|https?)://[^\s]+$#i', $proxy)) {
+                    $this->flash('err', 'آدرس پراکسی باید مثل socks5h://127.0.0.1:1080 باشه.');
+                    $this->redirect($back);
+                }
+                if (!Settings::save((string) Blog::config('data_dir'), ['pixabay' => ['key' => $key, 'proxy' => $proxy]])) {
+                    $this->flash('err', 'ذخیره نشد؛ پوشه‌ی data_dir قابل نوشتن نیست.');
+                    $this->redirect($back);
+                }
+                $this->flash('ok', 'تنظیمات ذخیره شد.');
+                $this->redirect($back);
+
+            case 'settings_test':
+                $src = Blog::sources()['pixabay'] ?? null;
+                if (!$src) {
+                    $this->flash('err', 'اول کلید Pixabay رو ذخیره کن.');
+                } else {
+                    try {
+                        $r = $src->search('nature', 1, 'all');
+                        $this->flash('ok', 'اتصال به Pixabay برقراره (' . count($r['hits'] ?? []) . ' نتیجه).');
+                    } catch (\Throwable $e) {
+                        $this->flash('err', $e->getMessage());
+                    }
+                }
+                $this->redirect(Blog::adminUrl('settings'));
 
             case 'cat_delete':
                 Category::delete((int) ($_POST['cat_id'] ?? 0));
