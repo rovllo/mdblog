@@ -14,7 +14,7 @@ namespace MdBlog;
  */
 final class Blog
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.1';
 
     private static ?array $config = null;
     private static ?\PDO $pdo = null;
@@ -119,6 +119,11 @@ final class Blog
                 throw new \LogicException('mdblog: کلید pdo باید PDO یا تابعی باشد که PDO برمی‌گرداند.');
             }
             $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+            // ساعت دیتابیس هم‌سو با PHP: تاریخ انتشار با date() نوشته و با NOW() مقایسه می‌شه
+            try {
+                $pdo->exec("SET time_zone = '" . date('P') . "'");
+            } catch (\Throwable $e) {
+            }
             self::$pdo = $pdo;
             Schema::ensure();
         }
